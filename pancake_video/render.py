@@ -316,9 +316,9 @@ def bowl_back(d):
 def bowl_content(d, level, col, T, lumps=0.0, shine=False, swirl=0.0):
     if level <= 0:
         return
-    rx = BRX * (0.78 + 0.18 * level)
-    ry = BRY * (0.78 + 0.18 * level)
-    cy = BRIM + (1 - level) * 70
+    rx = BRX * (0.6 + 0.34 * level)
+    ry = BRY * (0.55 + 0.38 * level)
+    cy = BRIM + (1 - level) * 22
     d.ellipse([BX - rx, cy - ry, BX + rx, cy + ry], fill=col)
     if swirl > 0:
         for k in range(3):
@@ -337,8 +337,9 @@ def bowl_content(d, level, col, T, lumps=0.0, shine=False, swirl=0.0):
 
 
 def bowl_front(d):
-    d.chord([BX - BRX, BRIM - 210, BX + BRX, BRIM + 180], 0, 180, fill=(110, 180, 230))
-    d.rectangle([BX - BRX, BRIM - 2, BX + BRX, BRIM + 2], fill=(110, 180, 230))
+    pts = [(BX + BRX * math.cos(math.radians(a)), BRIM + BRY * math.sin(math.radians(a))) for a in range(0, 181, 6)]
+    pts += [(BX + BRX * math.cos(math.radians(a)), BRIM + 180 * math.sin(math.radians(a))) for a in range(180, -1, -6)]
+    d.polygon(pts, fill=(110, 180, 230))
     d.arc([BX - BRX, BRIM - BRY, BX + BRX, BRIM + BRY], 0, 180, fill=(235, 245, 255), width=10)
     d.arc([BX - BRX, BRIM - BRY, BX + BRX, BRIM + BRY], 180, 360, fill=(200, 225, 245), width=10)
     for k in range(5):
@@ -561,6 +562,7 @@ def render_frame(T):
         k = len(C.spans) - 1
     ln = LINES[k]
     s, e = C.spans[k]
+    C.ln = ln
     lt, dur = T - s, e - s
     tl = C.tl[k]
     fi = min(len(C.env) - 1, int(T * FPS))
@@ -810,7 +812,7 @@ def render_frame(T):
             text(d, (W / 2, 210), "Ас болсын!", int(150 * clamp(p, 0.01, 1.2)), fill=(240, 90, 130), stroke=8, sf=(255, 255, 255))
             sparkles(d, T, 18, 7)
     # субтитр
-    if ln.get("text") and sc not in ("title", "heading"):
+    if ln.get("text") and sc not in ("title", "heading") and not ANIME:
         sub = subtitle(ln["text"], ln["speaker"])
         paste_a(img, sub, W / 2 - sub.width / 2, H - 40 - sub.height, clamp(lt / 0.2))
     # өту (fade)
@@ -906,6 +908,25 @@ def likes(img, d, lt):
 
 C = Ctx()
 
+ANIME = os.environ.get("ANIME") == "1"
+if ANIME:
+    import anime as _an
+
+    def person(img, x, kind, T, talk=0.0, happy=False, arms=None, look=0.0):
+        ln = getattr(C, "ln", {}) or {}
+        spk = "m" if kind == "mom" else "g"
+        me = ln.get("speaker") == spk or ln.get("scene") in ("end", "title")
+        hp = happy or (me and ln.get("text", "").rstrip().endswith("!"))
+        emote = None
+        if kind == "girl" and ln.get("stir"):
+            emote = "notes"
+        elif hp:
+            emote = "sparkle"
+        _an.person(img, x, kind, T, 0.0, hp, arms, look, emote)
+
+    def redraw_arm(img, x, kind, T, tgt):
+        _an.redraw_arm(img, x, kind, T, tgt)
+
 
 def main():
     args = sys.argv[1:]
@@ -925,7 +946,7 @@ def main():
         return
     t0 = float(args[args.index("--from") + 1]) if "--from" in args else 0.0
     dur = float(args[args.index("--preview") + 1]) if "--preview" in args else C.total
-    out = args[args.index("--out") + 1] if "--out" in args else os.path.join(HERE, "quymaq.mp4")
+    out = args[args.index("--out") + 1] if "--out" in args else os.path.join(HERE, "quymaq_anime.mp4" if ANIME else "quymaq.mp4")
     t1 = min(C.total, t0 + dur)
     cmd = ["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
            "-c:v", "libx264", "-preset", "medium", "-crf", "19", "-pix_fmt", "yuv420p", out]
