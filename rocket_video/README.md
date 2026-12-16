@@ -11,3 +11,4 @@ python3 make_audio.py                   # дауыс (kk-KZ-AigulNeural) + му�
 - Мәтінді өзгерту: `script.py` (`text` — экранда, `tts` — дауыста).
 - Ер адам дауысы: `VOICE=kk-KZ-DauletNeural python3 make_audio.py` (алдымен `build/tts` папкасын өшіріңіз).
 - Бір кадрды тексеру: `python3 render.py --frames 10,60,120`.
+- Ағылшынша нұсқа: `LANG_VIDEO=en python3 make_audio.py && LANG_VIDEO=en ./build_all.sh` → `zymyran_en.mp4` (дауыс: en-US-AndrewNeural).

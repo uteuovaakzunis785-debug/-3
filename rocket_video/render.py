@@ -9,11 +9,43 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from script import LINES, SECTIONS
+LANG = os.environ.get("LANG_VIDEO", "kk")
+if LANG == "en":
+    from script_en import LINES, SECTIONS
+else:
+    from script import LINES, SECTIONS
+
+TR_EN = {
+    "ЗЫМЫРАН": "ROCKETS", "қалай пайда болды": "how did they appear", "және ғарышқа қалай ұшады?": "and how do they fly into space?",
+    "★  ҒЫЛЫМИ-ТАНЫМДЫҚ ВИДЕО  ★": "★  SCIENCE FOR CURIOUS MINDS  ★",
+    "IX ғ.": "9th c.", "XIII ғ.": "13th c.", "Қытай": "China", "Әлемге тарады": "Spread worldwide",
+    "Циолковский": "Tsiolkovsky", "Годдард": "Goddard", "Спутник-1": "Sputnik 1",
+    "Оқ-дәрі + отшашу": "Gunpowder + fireworks", "1-саты": "Stage 1", "2-саты": "Stage 2", "3-саты": "Stage 3",
+    "К. Э. Циолковский, 1903": "K. E. Tsiolkovsky, 1903", "Роберт Годдард · сұйық отын · 1926": "Robert Goddard · liquid fuel · 1926",
+    "«Спутник-1» · 4 қазан 1957": "Sputnik 1 · October 4, 1957",
+    "Ұшақ: қанат керек": "Airplane: needs wings", "Зымыран: қанатсыз!": "Rocket: no wings!",
+    "ЗЫМЫРАН = ұшу аппараты": "ROCKET = flying vehicle", "Қозғалтқыш": "Engine", "Ыстық газ ↓": "Hot gas ↓",
+    "Зымыран ↑": "Rocket ↑", "Ньютонның III заңы": "Newton's Third Law", "Әрекет = − Қарсы әрекет": "Action = − Reaction",
+    "★ ҰШУ ҚҰПИЯСЫ ★": "★ THE SECRET OF FLIGHT ★",
+    "ОТЫН": "FUEL", "Отын": "Fuel", "Тотықтырғыш (O₂)": "Oxidizer (O₂)", "Қозғалтқыш: жану": "Engine: combustion",
+    "Саптама": "Nozzle", "Ғарышта оттегі жоқ  ✕ O₂": "No oxygen in space  ✕ O₂",
+    "Отын + Тотықтырғыш = Жану": "Fuel + Oxidizer = Combustion", "ЖОҒАРЫ!": "UP!",
+    "1-саты ажырады!": "Stage 1 separated!", "Жердің тартылыс күші": "Earth's gravity", "Тарту күші": "Thrust",
+    "Ғарышқа жеттік!": "We reached space!", "Жасанды серіктер": "Satellites", "Теледидар": "TV", "Ауа райы": "Weather",
+    "Байланыс": "Communication", "Ғарыш станциясы": "Space station", "Ғылыми тәжірибелер": "Science experiments",
+    "Ай": "Moon", "Марс": "Mars", "Сатурн": "Saturn", "ДЕРЕК": "FACT",
+    "Сіз қайда барар едіңіз?": "Where would you go?", "Пікір жазыңыз!": "Comment below!", "ЛАЙК": "LIKE",
+    "ЖАЗЫЛУ": "SUBSCRIBE", "ЖАЗЫЛДЫҢЫЗ ✓": "SUBSCRIBED ✓", "Келесі видеода кездескенше!": "See you in the next video!",
+    "ҒАЛАМ СІЗДІ": "THE UNIVERSE", "КҮТІП ТҰР!": "IS WAITING!",
+}
+
+
+def tr(s):
+    return TR_EN.get(s, s) if LANG == "en" else s
 
 W, H = 1920, 1080
 FPS = 30
-BUILD = os.path.join(HERE, "build")
+BUILD = os.path.join(HERE, "build_en" if os.environ.get("LANG_VIDEO") == "en" else "build")
 FONT_B = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 FONT_R = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
 
@@ -286,6 +318,7 @@ def draw_rocket(img, x, y, scale, t, flame=True, power=1.0, stage="full"):
 
 
 def text_c(d, xy, s, size, fill=(255, 255, 255), bold=True, stroke=0, stroke_fill=(0, 0, 0), anchor="mm"):
+    s = tr(s)
     d.text(xy, s, font=font(size, bold), fill=fill, anchor=anchor,
            stroke_width=stroke, stroke_fill=stroke_fill)
 
@@ -321,6 +354,7 @@ def subtitle_img(s):
 
 @lru_cache(None)
 def label_img(s, size=40, fg=(255, 255, 255), bg=(20, 30, 70, 200), border=(120, 180, 255, 220)):
+    s = tr(s)
     f = font(size)
     w_ = int(f.getlength(s)) + 50
     h_ = size + 34
@@ -437,7 +471,7 @@ def sc_heading(img, ln, lt, dur, T):
         d.ellipse([cx - circ, cy - circ, cx + circ, cy + circ], fill=(255, 196, 60), outline=(255, 240, 200), width=8)
         if p > 0.3:
             text_c(d, (cx, cy - 10), str(num), int(170 * p), fill=(70, 20, 0))
-        text_c(d, (W / 2, 590), f"{num}-БӨЛІМ", int(60 * clamp(p)), fill=(150, 210, 255), stroke=3)
+        text_c(d, (W / 2, 590), (f"PART {num}" if LANG == "en" else f"{num}-БӨЛІМ"), int(60 * clamp(p)), fill=(150, 210, 255), stroke=3)
     else:
         text_c(d, (W / 2, 380), "★", int(220 * clamp(p)), fill=(255, 205, 70))
     ty = 720 if num <= 6 else 620
@@ -785,11 +819,12 @@ def sc_launch(img, ln, lt, dur, T, ctx):
                 stroke_width=10, stroke_fill=(120, 20, 0))
     if ln.get("big"):
         s = ease_out_back(lt / 0.6)
-        text_c(d, (W / 2 + 470, 380), ln["big"], int(220 * s) + 1, fill=(255, 220, 70), stroke=10, stroke_fill=(140, 20, 0))
+        text_c(d, (W / 2 + 470, 380), ln["big"], int((220 if len(ln["big"]) <= 5 else 150) * s) + 1, fill=(255, 220, 70), stroke=10, stroke_fill=(140, 20, 0))
     # биіктік көрсеткіші
     if T > t_lift:
         km = alt / 120
-        label(img, f"Биіктік: {km:,.0f} км".replace(",", " ") if km >= 1 else f"Биіктік: {alt * 8:,.0f} м".replace(",", " "),
+        alt_word, kmw, mw = ("Altitude", "km", "m") if LANG == "en" else ("Биіктік", "км", "м")
+        label(img, f"{alt_word}: {km:,.0f} {kmw}".replace(",", " ") if km >= 1 else f"{alt_word}: {alt * 8:,.0f} {mw}".replace(",", " "),
               190, 140, 1.0, 34, bg=(0, 0, 0, 170), border=(255, 255, 255, 120))
     del cam_rocket_y
 
@@ -890,7 +925,7 @@ def sc_facts(img, ln, lt, dur, T):
         text_c(d, (x, 80), str(k + 1), 24 if k != n - 1 else 30, fill=(20, 20, 40))
     col = FACT_COL[n - 1]
     p = ease_out_back(lt / 0.6)
-    if ln["text"].startswith("Ғажап"):
+    if ln.get("wow") or ln["text"].startswith("Ғажап"):
         p = 1.0
     cw, ch = 1300 * clamp(p, 0.01, 1.2), 560 * clamp(p, 0.01, 1.2)
     cx, cy = W / 2, 470
@@ -938,7 +973,7 @@ def sc_outro(img, ln, lt, dur, T):
             yb = 440 + math.sin(T * 1.5 + k) * 15
             paste_alpha(img, sp, x - sp.width / 2, yb - sp.height / 2, aa)
             label(img, nm, x, 680, aa, 52)
-        if ln["text"].startswith("Ал сіз"):
+        if ln.get("ask") or ln["text"].startswith("Ал сіз"):
             label(img, "Сіз қайда барар едіңіз?", W / 2, 160, a, 56, fg=(255, 230, 120), bg=(40, 20, 80, 220), border=(255, 210, 90, 240))
     elif st == 2:
         s = 1 + 0.05 * math.sin(T * 5)
@@ -1009,7 +1044,7 @@ SCENES = {"title": sc_title, "heading": sc_heading, "intro": sc_intro, "history"
 # ------------------------------------------------------------------ ТАЙМЛАЙН
 def main():
     args = sys.argv[1:]
-    preview = None; t_from = 0.0; out = os.path.join(HERE, "zymyran.mp4")
+    preview = None; t_from = 0.0; out = os.path.join(HERE, "zymyran_en.mp4" if LANG == "en" else "zymyran.mp4")
     if "--preview" in args:
         preview = float(args[args.index("--preview") + 1])
     if "--from" in args:

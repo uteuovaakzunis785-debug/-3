@@ -8,7 +8,11 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from script import LINES
+LANG = os.environ.get("LANG_VIDEO", "kk")
+if LANG == "en":
+    from script_en import LINES
+else:
+    from script import LINES
 
 # Прокси сертификаты бар орталар үшін
 CA = os.environ.get("TTS_CA_BUNDLE")
@@ -17,10 +21,10 @@ if CA:
     certifi.where = lambda: CA
 import edge_tts
 
-VOICE = os.environ.get("VOICE", "kk-KZ-AigulNeural")
+VOICE = os.environ.get("VOICE", "en-US-AndrewNeural" if LANG == "en" else "kk-KZ-AigulNeural")
 RATE = os.environ.get("RATE", "+0%")
 SR = 44100
-BUILD = os.path.join(HERE, "build")
+BUILD = os.path.join(HERE, "build_en" if LANG == "en" else "build")
 TTS_DIR = os.path.join(BUILD, "tts")
 os.makedirs(TTS_DIR, exist_ok=True)
 
@@ -95,7 +99,7 @@ async def main():
         tail = {"heading": 1.4, "title": 2.2, "end": 3.0}.get(scene, 0.45)
         if ln.get("phase") == "liftoff":
             tail = 2.5
-        if ln.get("fact") and ln.get("text", "").startswith(("Бірінші", "Екінші", "Үшінші", "Төртінші", "Бесінші")):
+        if ln.get("fact") and ln.get("text", "").startswith(("Бірінші", "Екінші", "Үшінші", "Төртінші", "Бесінші", "Fact")):
             tail = 0.8
         chunks.append(silence(tail)); t += tail
         timeline.append({"i": i, "start": start, "end": t, "parts": part_times})
